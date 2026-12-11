@@ -5,9 +5,10 @@
         <span class="example-spacer"></span>
 
 
-        @for (menu of authService.currentUser()?.menus; track menu.link) {
-        <a mat-button [routerLink]="menu.link">{{menu.name}}</a>
+        @for (menu of authService.menus(); track menu.link) {
+        <a [routerLink]="menu.link">{{ menu.label }}</a>
         }
+
 
         <button matButton="outlined" (click)="logout()">Log out</button>
     </mat-toolbar>

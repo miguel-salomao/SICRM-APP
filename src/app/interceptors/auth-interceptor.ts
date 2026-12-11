@@ -1,50 +1,49 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { environment } from '../../environments/environment.development';
-import { catchError, throwError } from 'rxjs';
+import { catchError, switchMap, throwError } from 'rxjs';
+import { AuthService } from '../services/auth-service';
 
+const AUTH_BYPASS = [
+  '/api/auth/login',
+  '/api/auth/register',
+  '/api/auth/refresh',
+  '/api/auth/logout',
+];
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  const token = localStorage.getItem('token');
-
-  if (token && !req.url.includes('/auth/login')) {
-    const authReq = req.clone({
-      setHeaders: {
-        Authorization: `Bearer ${token}`
-      }
-    });
-    return next(authReq);
-  }
-
-  return next(req);
-};
-
-
-/* export const authInterceptor: HttpInterceptorFn = (req, next) => {
-
+  const auth = inject(AuthService);
   const router = inject(Router);
 
-  const isMyApi = req.url.startsWith(environment.apiUrl)
-  console.log(req.url)
+  const isAuthEndpoint = AUTH_BYPASS.some((path) => req.url.includes(path));
+  const token = auth.accessToken();
 
-  if (!isMyApi) return next(req)
+  const authReq =
+    !isAuthEndpoint && token
+      ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
+      : req;
 
-  const reqClone = req.clone({
-    withCredentials: true
-  })
+  return next(authReq).pipe(
+    catchError((err: unknown) => {
+      if (!(err instanceof HttpErrorResponse) || err.status !== 401 || isAuthEndpoint) {
+        return throwError(() => err);
+      }
 
+      auth.clearSession();
 
-  return next(reqClone)
-    .pipe(
-      catchError((error: HttpErrorResponse) => {
-        console.log("error from authInterceptor")
-        if (error.status === 401 && !router.url.startsWith('/login')) {
-          router.navigate(['/login'])
-        }
+      return auth.ensureSession().pipe(
+        switchMap((ok) => {
+          const newToken = auth.accessToken();
+          if (!ok || !newToken) {
+            router.navigate(['/login'], { queryParams: { returnUrl: router.url } });
+            return throwError(() => err);
+          }
 
-        return throwError(() => error)
-      })
-    );
+          return next(
+            req.clone({ setHeaders: { Authorization: `Bearer ${newToken}` } })
+          );
+        })
+      );
+    })
+  );
 };
- */

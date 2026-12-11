@@ -22,5 +22,12 @@
         </mat-card-actions>
     </mat-card>
 
+    @if (errorMessage(); as message) {
+    <p role="alert">{{ message }}</p>
+    }
+
+    <button type="button" class="full-width" (click)="login()" [disabled]="myForm().invalid() || loading()">
+        {{ loading() ? 'Entrando...' : 'Sign in' }}
+    </button>
 
 </div>

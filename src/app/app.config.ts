@@ -14,20 +14,5 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(
       withInterceptors([authInterceptor])
     ),
-    provideAppInitializer(() => {
-      const authService = inject(AuthService)
-
-      return firstValueFrom(
-        authService.loadCurrentUser()
-          .pipe(
-            catchError((error: HttpErrorResponse) => {
-              console.log("error from appInitializer")
-              if (error.status === 401) return of(null)
-
-              return throwError(() => error)
-            })
-          )
-      )
-    })
-  ]
+  ],
 };

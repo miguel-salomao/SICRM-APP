@@ -5,6 +5,13 @@ import { menuGuard } from './guards/menu-guard';
 export const routes: Routes = [
 
     {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () =>
+            import('./views/pages/page-home/page-home').then(m => m.PageHome)
+    },
+
+    {
         path: 'login',
         loadComponent: () =>
             import('./views/pages/page-login/page-login').then(m => m.PageLogin)
@@ -20,21 +27,18 @@ export const routes: Routes = [
         loadComponent: () =>
             import('./views/layouts/main-layout/main-layout').then(m => m.MainLayout),
         children: [
-            {
-                path: 'home',
-                canActivate: [menuGuard],
-                loadComponent: () =>
-                    import('./views/pages/page-home/page-home').then(m => m.PageHome)
-            },
+
             {
                 path: 'admin',
                 canActivate: [menuGuard],
+                data: { roles: ['ADMIN'] },
                 loadComponent: () =>
                     import('./views/pages/page-admin/page-admin').then(m => m.PageAdmin)
             },
             {
                 path: 'seller',
                 canActivate: [menuGuard],
+                data: { roles: ['SELLER'] },
                 loadComponent: () =>
                     import('./views/pages/page-seller/page-seller').then(m => m.PageSeller)
             },
